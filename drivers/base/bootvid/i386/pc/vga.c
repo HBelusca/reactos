@@ -287,6 +287,13 @@ DoScroll(
         OldPosition += (SCREEN_WIDTH / 8);
         NewPosition += (SCREEN_WIDTH / 8);
     }
+
+#if DBG
+    TestBanner(VidpScrollRegion.Left,
+               VidpScrollRegion.Top,
+               VidpScrollRegion.Right - VidpScrollRegion.Left + 1,
+               VidpScrollRegion.Bottom - VidpScrollRegion.Top + 1);
+#endif
 }
 
 VOID
@@ -519,4 +526,8 @@ VidSolidColorFill(
             }
         }
     }
+
+#if DBG
+    TestBanner(Left, Top, Right - Left + 1, Bottom - Top + 1);
+#endif
 }

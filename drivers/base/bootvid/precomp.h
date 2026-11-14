@@ -135,3 +135,13 @@ DisplayStringXY(
 VOID
 ResetDisplay(
     _In_ BOOLEAN SetMode);
+
+
+#if DBG
+VOID
+TestBanner(
+    _In_ ULONG DirtyLeft,
+    _In_ ULONG DirtyTop,
+    _In_ ULONG DirtyWidth,
+    _In_ ULONG DirtyHeight);
+#endif

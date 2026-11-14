@@ -38,6 +38,35 @@ const RGBQUAD VidpDefaultPalette[BV_MAX_COLORS] =
 
 /* PRIVATE FUNCTIONS **********************************************************/
 
+#if DBG
+VOID
+TestBanner(
+    _In_ ULONG DirtyLeft,
+    _In_ ULONG DirtyTop,
+    _In_ ULONG DirtyWidth,
+    _In_ ULONG DirtyHeight)
+{
+    static const CHAR Banner[] = "**** ReactOS BOOTVID.DLL ****";
+#define BANNER_WIDTH    ((sizeof(Banner)-1) * BOOTCHAR_WIDTH)
+    const ULONG Top = 0;
+    ULONG Left = 0;
+
+    if (SCREEN_WIDTH >= BANNER_WIDTH)
+        Left = (SCREEN_WIDTH - BANNER_WIDTH) / 2;
+
+    /* Determine whether the banner is intersecting the dirty region */
+    if (((DirtyLeft + DirtyWidth) < (Left + 1) || DirtyLeft > (Left + BANNER_WIDTH)) ||
+        ((DirtyTop + DirtyHeight) < (Top  + 1) || DirtyTop  > (Top + BOOTCHAR_HEIGHT)))
+    {
+        /* No overlap, so no need to repaint */
+        return;
+    }
+#undef BANNER_WIDTH
+
+    VidDisplayStringXY(Banner, Left, Top, TRUE);
+}
+#endif // DBG
+
 /**
  * @brief
  * Blits an uncompressed 4-bpp bitmap on the screen.
@@ -170,6 +199,10 @@ BitBlt(
         if (Y+1 < Bottom)
             pScanLine0 += lStride;
     }
+
+#if DBG
+    TestBanner(Left, Top, Width, Height);
+#endif
 }
 
 /**
@@ -295,7 +328,7 @@ RleBitBlt(
             case 1:
             {
                 /* Done */
-                return;
+                goto Quit;//return;
             }
 
             /* Case 2 */
@@ -384,6 +417,11 @@ RleBitBlt(
         /* Check if we need to increase the buffer */
         if ((ULONG_PTR)Buffer & 1) Buffer++;
     }
+
+Quit:
+#if DBG
+    TestBanner(Left, Top, Width, Height);
+#endif
 }
 
 /* PUBLIC FUNCTIONS ***********************************************************/

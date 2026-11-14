@@ -508,6 +508,9 @@ VidInitializeEx(
         }
     }
 
+#if DBG
+    TestBanner(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+#endif
     return TRUE;
 }
 
