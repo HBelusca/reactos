@@ -380,6 +380,8 @@ VidInitializeEx(
     ULONG AddressSpace;
     BOOLEAN Result;
 
+DbgPrint("VidInitializeEx(): LoaderBlock 0x%p , KeLoaderBlock 0x%p\n", LoaderBlock, KeLoaderBlock);
+
     UNREFERENCED_PARAMETER(LoaderBlock);
 
     if (Phase <= 0) // (Phase == -1 || Phase == 0)

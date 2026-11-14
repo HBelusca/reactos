@@ -56,6 +56,7 @@ function(add_bootvid _target _configfile)
     target_compile_definitions(${_target} PRIVATE ${COMPILE_DEFINITIONS})
 
     set_module_type(${_target} kerneldll ENTRYPOINT 0)
+    target_link_libraries(${_target} cportlib ${PSEH_LIB}) ## FIXME: Do this conditionally
     add_importlibs(${_target} ntoskrnl hal)
     add_dependencies(${_target} psdk)
 

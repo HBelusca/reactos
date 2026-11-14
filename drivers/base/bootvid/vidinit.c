@@ -6,8 +6,13 @@
  * COPYRIGHT:   Copyright 2026 Hermès Bélusca-Maïto <hermes.belusca-maito@reactos.org>
  */
 
+#define CONFIG_SMP // FIXME for using generic definitions instead of hardcoded UP values
+// FIXME: Use the dynamic KeGetPcr() definition, not the one that hardcodes KIP0PCRADDRESS/K0IPCR
 #include <ntifs.h>
 #include <ndk/ketypes.h> // For KeLoaderBlock
+
+#include "keldrblk.h"
+
 
 /* PUBLIC FUNCTIONS ***********************************************************/
 
@@ -35,6 +40,10 @@ VidInitialize_NT6(
      * the default kernel loader parameter block.
      * IMPORTANT NOTE: The KeLoaderBlock kernel export
      * *MAY NOT* be initialized in Vista+ !! */
+KdpDbgPrint("%s(%d, %u)\n", __FUNCTION__, Phase, SetMode);
+
+    __init_KeLoaderBlock_Support(Phase);
+
     return VidInitializeEx(Phase, SetMode, KeLoaderBlock);
 }
 //#else
@@ -48,6 +57,7 @@ VidInitialize_NT5(
 {
     /* On NT 5.x, VidInitialize() is only invoked at phase 1
      * with the default kernel loader parameter block */
+KdpDbgPrint("%s(%u)\n", __FUNCTION__, SetMode);
     return VidInitializeEx(1, SetMode, KeLoaderBlock);
 }
 //#endif
@@ -80,8 +90,10 @@ init_VidInitialize(VOID)
     ULONG MajorVersion, MinorVersion;
     PVOID Target;
 
+    KdpInitDebug();
+
     (void)PsGetVersion(&MajorVersion, &MinorVersion, NULL, NULL);
-    //DbgPrint("init_VidInitialize for NT %lu.%lu\n", MajorVersion, MinorVersion);
+    KdpDbgPrint("init_VidInitialize for NT %lu.%lu\n", MajorVersion, MinorVersion);
 
     if (MajorVersion < 6)
         Target = (PVOID)(ULONG_PTR)VidInitialize_NT5;
@@ -89,6 +101,11 @@ init_VidInitialize(VOID)
         Target = (PVOID)(ULONG_PTR)VidInitialize_NT6;
 
     (void)InterlockedExchangePointer((PVOID*)&VidInitialize_Stub, Target);
+
+#if 0
+    if (MajorVersion >= 6)
+        __init_KeLoaderBlock_Support(...);
+#endif
 }
 
 
