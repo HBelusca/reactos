@@ -256,28 +256,149 @@ CheckForParentTask:
 }
 
 VOID
-TestStackTraces(VOID)
+TestStackTraces(_In_ INT Phase)
 {
     PVOID CallersAddress, CallersCaller;
+    ULONG_PTR LowLimit = 0, HighLimit = 0;
     PVOID Backtrace[64];
     ULONG ActualCount, i;
+    //KIRQL OldIrql;
+
+KdpDbgPrint("--> In TestStackTraces\n");
+//    /* Check if we're at high level or lower */
+//    OldIrql = KeGetCurrentIrql();
+//    if (OldIrql <= HIGH_LEVEL)
+//    {
+//        /* Raise IRQL to high level (NOTE: dispatch level is not enough!) */
+//        KeRaiseIrql(HIGH_LEVEL, &OldIrql);
+//KdpDbgPrint("--> Raised to HIGH_LEVEL\n");
+//    }
+KdpDbgPrint("--> Here! Now let's test stuff\n");
+
+    PKTHREAD kThread = KeGetCurrentThread();
+    PVOID InitialStack = IoGetInitialStack();
+#ifdef _WIN64 // Offsets for x64 Win10 20H2
+    PVOID* pkThrInitialStack = (PVOID*)((ULONG_PTR)kThread + 0x28);
+    PVOID* pkThrStackLimit   = (PVOID*)((ULONG_PTR)kThread + 0x30);
+    PVOID* pkThrStackBase    = (PVOID*)((ULONG_PTR)kThread + 0x38);
+    PVOID* pkThrKernelStack  = (PVOID*)((ULONG_PTR)kThread + 0x58);
+#else // Offsets for x86 Win7
+    PVOID* pkThrInitialStack = (PVOID*)((ULONG_PTR)kThread + 0x28);
+    PVOID* pkThrStackLimit   = (PVOID*)((ULONG_PTR)kThread + 0x2C);
+    PVOID* pkThrStackBase    = (PVOID*)((ULONG_PTR)kThread + 0x190);
+    PVOID* pkThrKernelStack  = (PVOID*)((ULONG_PTR)kThread + 0x30);
+#endif
+KdpDbgPrint("--> Thread 0x%p:\n"
+            "    InitialStack: 0x%p (0x%p)\n"
+            "    StackLimit  : 0x%p\n"
+            "    StackBase   : 0x%p\n"
+            "    KernelStack : 0x%p\n",
+            kThread, InitialStack, *pkThrInitialStack,
+            *pkThrStackLimit, *pkThrStackBase, *pkThrKernelStack);
+
+KdpDbgPrint("--> Approximate current RSP: 0x%p\n", &CallersAddress);
+
+    PKPCR Pcr = KeGetPcr();
+    if (Pcr)
+    {
+KdpDbgPrint("--> PCR 0x%p:\n"
+            "    NtTib.StackLimit: 0x%p\n"
+            "    NtTib.StackBase : 0x%p\n",
+            Pcr, Pcr->NtTib.StackLimit, Pcr->NtTib.StackBase);
+    }
+#ifdef _WIN64
+// NOTE: KPRCB::RspBase *always* at offset 0x28
+// from WinXP x64 up to Windows 11 26H2 included.
+    PKPRCB Prcb = KeGetCurrentPrcb();// Pcr->CurrentPrcb;
+KdpDbgPrint("--> Prcb 0x%p:\n"
+            "    RspBase         : 0x%p\n",
+            Prcb, *(PVOID*)((ULONG_PTR)Prcb + 0x28 /*RspBase*/));
+            (void)Prcb->RspBase;
+    // Usually same value as KTHREAD::StackBase
+
+    /*
+     * On non-x86 platforms (e.g. x64, ARM, ...), RtlCaptureStackBackTrace/
+     * Rtl(p)WalkFrameChain and also IoGetStackLimits, invoke RtlpGetStackLimits,
+     * which calls KeQueryCurrentStackInformation and ___fastfail(4) on Win10
+     * (or BSoDs DRIVER_VERIFIER_DETECTED_VIOLATION (0xC4) with parameter 0x91)
+     * if it fails.
+     */
+    BOOLEAN PrcbRspBaseHacked = FALSE;
+    if (InitialStack == NULL)
+    {
+        if (InitialStack == *(PVOID*)((ULONG_PTR)Prcb + 0x28))
+        {
+            *(PVOID*)((ULONG_PTR)Prcb + 0x28) = (PVOID)1;
+            // Or we could instead set the InitialStack to non-zero...
+
+            /////// *pkThrStackLimit = Pcr->NtTib.StackLimit;
+            /////// *pkThrStackBase  = Pcr->NtTib.StackBase;
+
+            PrcbRspBaseHacked = TRUE;
+        }
+    }
+#endif
+
+    IoGetStackLimits(&LowLimit, &HighLimit);
+KdpDbgPrint("  IoGetStackLimits: LowLimit: 0x%p, HighLimit: 0x%p\n\n", LowLimit, HighLimit);
+
+#ifdef _WIN64
+    if (PrcbRspBaseHacked)
+    {
+        *pkThrStackLimit = (PVOID)LowLimit;
+        *pkThrStackBase  = (PVOID)HighLimit;
+    }
+#endif
 
     RtlGetCallersAddress(&CallersAddress, &CallersCaller);
 KdpDbgPrint("  CallersAddress: 0x%p, CallersCaller: 0x%p\n\n", CallersAddress, CallersCaller);
 
     RtlZeroMemory(Backtrace, sizeof(Backtrace));
-    ActualCount = RtlCaptureStackBackTrace(2, RTL_NUMBER_OF(Backtrace), Backtrace, NULL);
-KdpDbgPrint("  RtlCaptureStackBackTrace - Count: %u\n", ActualCount);
+    _SEH2_TRY
+    {
+    ActualCount = RtlCaptureStackBackTrace(0, RTL_NUMBER_OF(Backtrace), Backtrace, NULL);
+    }
+    _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
+    {
+KdpDbgPrint(" *** RtlCaptureStackBackTrace(0) failed, exception 0x%lx\n", _SEH2_GetExceptionCode());
+    ActualCount = 0;
+    }
+    _SEH2_END;
+KdpDbgPrint("  RtlCaptureStackBackTrace(0) - Count: %u\n", ActualCount);
     for (i = 0; i < ActualCount; ++i)
         KdpDbgPrint("  Backtrace[%u]:\t0x%p\n", i, Backtrace[i]);
-KdpDbgPrint("  END RtlCaptureStackBackTrace--------\n\n");
+KdpDbgPrint("  END RtlCaptureStackBackTrace(0)--------\n\n");
 
     RtlZeroMemory(Backtrace, sizeof(Backtrace));
-    ActualCount = RtlWalkFrameChain(Backtrace, RTL_NUMBER_OF(Backtrace), 2 << 8);
-KdpDbgPrint("  RtlWalkFrameChain(0) - Count: %u\n", ActualCount);
+    _SEH2_TRY
+    {
+    ActualCount = RtlCaptureStackBackTrace(2, RTL_NUMBER_OF(Backtrace), Backtrace, NULL);
+    }
+    _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
+    {
+KdpDbgPrint(" *** RtlCaptureStackBackTrace(2) failed, exception 0x%lx\n", _SEH2_GetExceptionCode());
+    ActualCount = 0;
+    }
+    _SEH2_END;
+KdpDbgPrint("  RtlCaptureStackBackTrace(2) - Count: %u\n", ActualCount);
     for (i = 0; i < ActualCount; ++i)
         KdpDbgPrint("  Backtrace[%u]:\t0x%p\n", i, Backtrace[i]);
-KdpDbgPrint("  END RtlWalkFrameChain(0)--------\n\n");
+KdpDbgPrint("  END RtlCaptureStackBackTrace(2)--------\n\n");
+
+    RtlZeroMemory(Backtrace, sizeof(Backtrace));
+    _SEH2_TRY
+    {
+    ActualCount = RtlWalkFrameChain(Backtrace, RTL_NUMBER_OF(Backtrace), 2 << 8);
+    }
+    _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
+    {
+KdpDbgPrint(" *** RtlWalkFrameChain(2) failed, exception 0x%lx\n", _SEH2_GetExceptionCode());
+    ActualCount = 0;
+    }
+KdpDbgPrint("  RtlWalkFrameChain(2) - Count: %u\n", ActualCount);
+    for (i = 0; i < ActualCount; ++i)
+        KdpDbgPrint("  Backtrace[%u]:\t0x%p\n", i, Backtrace[i]);
+KdpDbgPrint("  END RtlWalkFrameChain(2)--------\n\n");
 
     RtlZeroMemory(Backtrace, sizeof(Backtrace));
     ActualCount = KdbpCmdBackTrace(2, RTL_NUMBER_OF(Backtrace), Backtrace);
@@ -285,6 +406,19 @@ KdpDbgPrint("  Using KDBG routine - Count: %u\n", ActualCount);
     for (i = 0; i < ActualCount; ++i)
         KdpDbgPrint("  Backtrace[%u]:\t0x%p\n", i, Backtrace[i]);
 KdpDbgPrint("  ------------------------------\n\n");
+
+Quit:
+#ifdef _WIN64
+    if (PrcbRspBaseHacked)
+    {
+        *(PVOID*)((ULONG_PTR)Prcb + 0x28) = NULL;
+        *pkThrStackLimit = NULL;
+        *pkThrStackBase  = NULL;
+    }
+#endif
+//    /* If we were at high level or lower, restore the old IRQL */
+//    if (OldIrql <= HIGH_LEVEL)
+//        KeLowerIrql(OldIrql);
 }
 
 /**
@@ -301,7 +435,7 @@ KdpDbgPrint("  ------------------------------\n\n");
  **/
 // #if (NTDDI_VERSION >= NTDDI_WINXP)
 PLOADER_PARAMETER_BLOCK
-FindKeLoaderBlockViaKPCR(VOID)
+FindKeLoaderBlockViaKPCR(_In_ INT Phase)
 {
     PVOID RealKeLoaderBlock = NULL; // FIXME: Shadows the global
     PDBGKD_GET_VERSION64 KdVersionBlock = NULL;
@@ -315,6 +449,12 @@ KdpDbgPrint("FindKeLoaderBlockViaKPCR() - Pcr: 0x%p\n", Pcr);
     if (Pcr)
         KdVersionBlock = Pcr->KdVersionBlock;
 KdpDbgPrint("  KdVersionBlock: 0x%p\n", KdVersionBlock);
+    /*
+     * See https://scudette.blogspot.com/2012/11/finding-kernel-debugger-block.html
+     * that mentions that KdVersionBlock can be NULL, which will be the case
+     * when the kernel debugger hasn't been initialized yet (x86 systems),
+     * or always (non-x86 systems).
+     */
     if (KdVersionBlock && (KdVersionBlock->Flags & DBGKD_VERS_FLAG_DATA))
     {
         PLIST_ENTRY DebuggerDataList;
@@ -345,12 +485,21 @@ KdpDbgPrint("    KeLoaderBlockPtr: 0x%p\n", KeLoaderBlockPtr);
              * That variable is later set to NULL at Phase 1 initialization.
              */
             if (KeLoaderBlockPtr)
-                RealKeLoaderBlock = *KeLoaderBlockPtr;
+            {
+                if (MmIsAddressValid(KeLoaderBlockPtr))
+                    RealKeLoaderBlock = *KeLoaderBlockPtr;
+                else
+KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr: 0x%p **\n", KeLoaderBlockPtr);
+                if (RealKeLoaderBlock && !MmIsAddressValid(RealKeLoaderBlock))
+                {
+KdpDbgPrint("  ** BUGGY RealKeLoaderBlock: 0x%p **\n", RealKeLoaderBlock);
+                    RealKeLoaderBlock = NULL;
+                }
+            }
         }
         _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
-            //NOTHING;
-KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr **\n");
+KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr: 0x%p **\n", KeLoaderBlockPtr);
             RealKeLoaderBlock = NULL;
         }
         _SEH2_END;
@@ -496,7 +645,7 @@ FindKiSystemStartup(VOID)
 }
 
 PLOADER_PARAMETER_BLOCK
-FindKeLoaderBlockViaKiSystemStartup(VOID)
+FindKeLoaderBlockViaKiSystemStartup(_In_ INT Phase)
 {
     PVOID RealKeLoaderBlock = NULL; // FIXME: Shadows the global
     PVOID pfnKiSystemStartup;
@@ -504,10 +653,12 @@ FindKeLoaderBlockViaKiSystemStartup(VOID)
     PEPROCESS CurrProcess = PsGetCurrentProcess();
     PETHREAD CurrThread = PsGetCurrentThread();
 KdpDbgPrint("FindKeLoaderBlockViaKiSystemStartup() - CurrProcess: 0x%p, CurrThread: 0x%p\n", CurrProcess, CurrThread);
+// NOTE: We cannot use CurrThread->StartAddress nor CurrProcess->Peb->ImageBaseAddress,
+// because neither StartAddress nor Peb are initialized for the kernel initial/idle thread.
 
-    TestStackTraces();
+    TestStackTraces(Phase);
 
-    pfnKiSystemStartup = FindKiSystemStartup();
+    pfnKiSystemStartup = ((Phase >= 0) ? FindKiSystemStartup() : NULL);
 KdpDbgPrint("  pfnKiSystemStartup: 0x%p\n", pfnKiSystemStartup);
     if (pfnKiSystemStartup)
     {
@@ -565,7 +716,7 @@ KdpDbgPrint("  pfnKiSystemStartup: 0x%p\n", pfnKiSystemStartup);
                     memloc.Value[1] = ptr[1];
                     memloc.Value[2] = ptr[2];
                     memloc.Value[3] = ptr[3];
-KdpDbgPrint("    (2:ebx) memloc.AsLong32: %ld\n", memloc.AsLong32);
+KdpDbgPrint("    (2:ebx) memloc.AsLong32: 0x%lx\n", memloc.AsLong32);
                     KeLoaderBlockPtr = (ULONG_PTR)memloc.AsLong32;
                     break;
                 }
@@ -603,9 +754,9 @@ KdpDbgPrint("    (3:ebx) memloc.AsLong32: %ld\n", memloc.AsLong32);
                     offset.Value[1] = ptr[1];
                     offset.Value[2] = ptr[2];
                     offset.Value[3] = ptr[3];
-KdpDbgPrint("    (1:eax) offset.AsLong32: %ld\n", offset.AsLong32);
+KdpDbgPrint("    (1:eax) offset.AsLong32: %ld (0x%lx)\n", offset.AsLong32, offset.AsLong32);
                     /* NOTE: The offset is sign-extended */
-                    KeLoaderBlockPtr = /*(ULONG_PTR)ptr +*/ (LONG_PTR)offset.AsLong32;
+                    KeLoaderBlockPtr = (LONG_PTR)offset.AsLong32;
                     break;
                 }
                 else
@@ -618,7 +769,7 @@ KdpDbgPrint("    (1:eax) offset.AsLong32: %ld\n", offset.AsLong32);
                     memloc.Value[1] = ptr[1];
                     memloc.Value[2] = ptr[2];
                     memloc.Value[3] = ptr[3];
-KdpDbgPrint("    (2:eax) memloc.AsLong32: %ld\n", memloc.AsLong32);
+KdpDbgPrint("    (2:eax) memloc.AsLong32: 0x%lx\n", memloc.AsLong32);
                     KeLoaderBlockPtr = (ULONG_PTR)memloc.AsLong32;
                     break;
                 }
@@ -632,7 +783,7 @@ KdpDbgPrint("    (2:eax) memloc.AsLong32: %ld\n", memloc.AsLong32);
                     memloc.Value[1] = ptr[1];
                     memloc.Value[2] = ptr[2];
                     memloc.Value[3] = ptr[3];
-KdpDbgPrint("    (3:eax) memloc.AsLong32: %ld\n", memloc.AsLong32);
+KdpDbgPrint("    (3:eax) memloc.AsLong32: 0x%lx\n", memloc.AsLong32);
                     KeLoaderBlockPtr = (ULONG_PTR)memloc.AsLong32;
                     break;
                 }
@@ -663,39 +814,36 @@ KdpDbgPrint("    (3:eax) memloc.AsLong32: %ld\n", memloc.AsLong32);
             // Note: alternatively, we could find: 'mov <stack>, rcx' ... 'mov <reg>, <stack>' 'mov cs:KeLoaderBlock, <reg>'
             // or, 'mov <reg1>, rcx' ... 'mov <reg2>, <reg1>' 'mov cs:KeLoaderBlock, <reg2>'
             if (ptr[0] == 0x48 && // REX.W
-                ptr[1] == 0x89 && // mov qword ptr [rip+moffs64], rcx
+                ptr[1] == 0x89 && // mov qword ptr [rip+moffs32], rcx
                 ptr[2] == 0x0D)
             {
-                UNALIGNED_LONG64 memloc;
+                UNALIGNED_LONG32 offset;
                 ptr += 3;
-                memloc.Value[0] = ptr[0];
-                memloc.Value[1] = ptr[1];
-                memloc.Value[2] = ptr[2];
-                memloc.Value[3] = ptr[3];
-                memloc.Value[4] = ptr[4];
-                memloc.Value[5] = ptr[5];
-                memloc.Value[6] = ptr[6];
-                memloc.Value[7] = ptr[7];
-KdpDbgPrint("    (3:rcx) memloc.AsLong64: %ld\n", memloc.AsLong64);
-                KeLoaderBlockPtr = (ULONG_PTR)memloc.AsLong64;
+                offset.Value[0] = ptr[0];
+                offset.Value[1] = ptr[1];
+                offset.Value[2] = ptr[2];
+                offset.Value[3] = ptr[3];
+                ptr += 4;
+KdpDbgPrint("    (3:rcx) offset.AsLong32: %ld (0x%lx)\n", offset.AsLong32, offset.AsLong32);
+                /* NOTE: The 32-bit offset is sign-extended */
+                KeLoaderBlockPtr = (ULONG_PTR)ptr + (LONG_PTR)offset.AsLong32;
+                break;
             }
             else
             if (ptr[0] == 0x48 && // REX.W
-                ptr[1] == 0x89 && // mov m64, rcx
+                ptr[1] == 0x89 && // mov qword ptr [disp32], rcx
                 ptr[2] == 0x0C && ptr[3] == 0x25)
             {
-                UNALIGNED_LONG64 memloc;
+                UNALIGNED_LONG32 memloc;
                 ptr += 4;
                 memloc.Value[0] = ptr[0];
                 memloc.Value[1] = ptr[1];
                 memloc.Value[2] = ptr[2];
                 memloc.Value[3] = ptr[3];
-                memloc.Value[4] = ptr[4];
-                memloc.Value[5] = ptr[5];
-                memloc.Value[6] = ptr[6];
-                memloc.Value[7] = ptr[7];
-KdpDbgPrint("    (4:rcx) memloc.AsLong64: %ld\n", memloc.AsLong64);
-                KeLoaderBlockPtr = (ULONG_PTR)memloc.AsLong64;
+KdpDbgPrint("    (4:rcx) memloc.AsLong32: 0x%lx\n", memloc.AsLong32);
+                /* NOTE: The 32-bit displacement is sign-extended */
+                KeLoaderBlockPtr = (ULONG_PTR)(LONG_PTR)memloc.AsLong32;
+                break;
             }
             else
             {
@@ -750,16 +898,25 @@ KdpDbgPrint("    (4:rcx) memloc.AsLong64: %ld\n", memloc.AsLong64);
     #error Unknown architecture
 #endif
 
-KdpDbgPrint("    KeLoaderBlockPtr: 0x%x\n", (void*)KeLoaderBlockPtr);
+KdpDbgPrint("    KeLoaderBlockPtr: 0x%p\n", (PVOID*)KeLoaderBlockPtr);
         _SEH2_TRY
         {
             if (KeLoaderBlockPtr)
-                RealKeLoaderBlock = *(void**)KeLoaderBlockPtr;
+            {
+                if (MmIsAddressValid((PVOID*)KeLoaderBlockPtr))
+                    RealKeLoaderBlock = *(PVOID*)KeLoaderBlockPtr;
+                else
+KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr: 0x%p **\n", KeLoaderBlockPtr);
+                if (RealKeLoaderBlock && !MmIsAddressValid(RealKeLoaderBlock))
+                {
+KdpDbgPrint("  ** BUGGY RealKeLoaderBlock: 0x%p **\n", RealKeLoaderBlock);
+                    RealKeLoaderBlock = NULL;
+                }
+            }
         }
         _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
         {
-            //NOTHING;
-KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr **\n");
+KdpDbgPrint("  ** BUGGY KeLoaderBlockPtr: 0x%p **\n", KeLoaderBlockPtr);
             RealKeLoaderBlock = NULL;
         }
         _SEH2_END;
@@ -792,14 +949,18 @@ __init_KeLoaderBlock_Support(
     if (!RealKeLoaderBlock)
         KdpDbgPrint("KeLoaderBlock not initialized by NT kernel, we will determine it...\n");
 
+    ///////
+    //if (Phase < 0)
+    //    return;
+    ///////
 #if DBG
     if ((Phase >= 0) && !KD_DEBUGGER_NOT_PRESENT)
         __debugbreak();
 #endif
 
-    RealKeLoaderBlock = FindKeLoaderBlockViaKPCR();
+    RealKeLoaderBlock = FindKeLoaderBlockViaKPCR(Phase);
     //if (!RealKeLoaderBlock) // TODO: Reenable once code works
-        RealKeLoaderBlock = FindKeLoaderBlockViaKiSystemStartup();
+        RealKeLoaderBlock = FindKeLoaderBlockViaKiSystemStartup(Phase);
     KdpDbgPrint("%s(): RealKeLoaderBlock: 0x%p\n\n", __FUNCTION__, RealKeLoaderBlock);
 }
 
