@@ -126,6 +126,7 @@ CtrlCIntercept(DWORD dwCtrlType)
 static VOID
 Usage(PWCHAR ProgramName)
 {
+    ConResPuts(StdOut, IDS_ABOUT);
     ConResPrintf(StdOut, IDS_USAGE, ProgramName);
 }
 
@@ -370,8 +371,6 @@ wmain(int argc, WCHAR *argv[])
 
     /* Initialize the Console Standard Streams */
     ConInitStdStreams();
-
-    ConResPuts(StdOut, IDS_ABOUT);
 
 #ifndef FMIFS_IMPORT_DLL
     //

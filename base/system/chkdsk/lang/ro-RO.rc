@@ -10,6 +10,10 @@ LANGUAGE LANG_ROMANIAN, SUBLANG_NEUTRAL
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 de către Mark Russinovich\n\
+Systems Internals - http://www.sysinternals.com\n\
+Adaptarea pentru ReactOS din 1999 de către Emanuele Aliberti\n\n"
     IDS_USAGE "\n\
 Uz: %s [disc:] [-F] [-V] [-R] [-C]\n\n\
 [disc:]     Specifică unitatea de stocare pentru control.\n\
@@ -21,10 +25,6 @@ Uz: %s [disc:] [-F] [-V] [-R] [-C]\n\n\
 
     IDS_PERCENT_COMPL "%d completat.\r"
     IDS_FILE_SYSTEM "Tipul sistemului de fișier este %s for volume %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 de către Mark Russinovich\n\
-Systems Internals - http://www.sysinternals.com\n\
-Adaptarea pentru ReactOS din 1999 de către Emanuele Aliberti\n\n"
 END
 
 STRINGTABLE

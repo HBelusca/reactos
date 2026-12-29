@@ -2,6 +2,10 @@
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 par Mark Russinovich\n\
+Systems Internals - http://www.sysinternals.com\n\
+Adaptation pour ReactOS en 1999 par Emanuele Aliberti\n\n"
     IDS_USAGE "\n\
 Utilisation : %s [lecteur:] [-F] [-V] [-R] [-C]\n\n\
 [lecteur:]    Spécifie le lecteur à vérifier.\n\
@@ -13,10 +17,6 @@ Utilisation : %s [lecteur:] [-F] [-V] [-R] [-C]\n\n\
 
     IDS_PERCENT_COMPL "%d pourcent(s) complété(s).\r"
     IDS_FILE_SYSTEM "Le type du système de fichier est %s pour le volume %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 par Mark Russinovich\n\
-Systems Internals - http://www.sysinternals.com\n\
-Adaptation pour ReactOS en 1999 par Emanuele Aliberti\n\n"
 END
 
 STRINGTABLE

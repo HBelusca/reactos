@@ -4,6 +4,10 @@ LANGUAGE LANG_TURKISH, SUBLANG_DEFAULT
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 Mark Russinovich tarafından yazılmıştır\n\
+Systems Internals - http://www.sysinternals.com\n\
+ReactOS'a uyarlaması 1999 Emanuele Aliberti tarafından yapıldı\n\n"
     IDS_USAGE "\n\
 Kullanım: %s [sürücü:] [-F] [-V] [-R] [-C]\n\n\
 [sürücü:]   Kontrol edilecek sürücüyü belirtir.\n\
@@ -15,10 +19,6 @@ Kullanım: %s [sürücü:] [-F] [-V] [-R] [-C]\n\n\
 
     IDS_PERCENT_COMPL "Yüzde %d tamamlandı.\r"
     IDS_FILE_SYSTEM "Dosya sistemin türü %s'tır for volume %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 Mark Russinovich tarafından yazılmıştır\n\
-Systems Internals - http://www.sysinternals.com\n\
-ReactOS'a uyarlaması 1999 Emanuele Aliberti tarafından yapıldı\n\n"
 END
 
 STRINGTABLE

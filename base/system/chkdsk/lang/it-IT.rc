@@ -10,6 +10,10 @@ LANGUAGE LANG_ITALIAN, SUBLANG_NEUTRAL
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 di Mark Russinovich\n\
+Systems Internals - http://www.sysinternals.com\n\
+Adattamento ReactOS nel 1999 di Emanuele Aliberti\n\n"
     IDS_USAGE "\n\
 Uso: %s [drive:] [-F] [-V] [-R] [-C]\n\n\
 [drive:]    Specifica un disco per il controllo.\n\
@@ -21,10 +25,6 @@ Uso: %s [drive:] [-F] [-V] [-R] [-C]\n\n\
 
     IDS_PERCENT_COMPL "%d percentuale completato.\r"
     IDS_FILE_SYSTEM "Il tipo del file di sistema è %s per l'unità %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 di Mark Russinovich\n\
-Systems Internals - http://www.sysinternals.com\n\
-Adattamento ReactOS nel 1999 di Emanuele Aliberti\n\n"
 END
 
 STRINGTABLE

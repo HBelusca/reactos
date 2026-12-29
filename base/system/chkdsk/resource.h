@@ -1,9 +1,9 @@
 #pragma once
 
 /* General IDs */
-#define IDS_USAGE               101
-#define IDS_PERCENT_COMPL       102
-#define IDS_ABOUT               103
+#define IDS_ABOUT               101
+#define IDS_USAGE               102
+#define IDS_PERCENT_COMPL       103
 #define IDS_FILE_SYSTEM         104
 
 /* Failure IDs */

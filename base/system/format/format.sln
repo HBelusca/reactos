@@ -1,0 +1,27 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010
+Project("{911E67C6-3D85-4FCE-B560-20A9C3E3FF48}") = "format", "X:\rosbuilds\x86_MSVC19_ros_merge\base\system\format\format.exe", "{A891A8C9-C4B6-4A29-A848-6C4D30DD60AB}"
+	ProjectSection(DebuggerProjectSystem) = preProject
+		PortSupplier = 00000000-0000-0000-0000-000000000000
+		Executable = X:\rosbuilds\x86_MSVC19_ros_merge\base\system\format\format.exe
+		RemoteMachine = PC-BELUSCA
+		StartingDirectory = X:\rosbuilds\x86_MSVC19_ros_merge\base\system\format
+		Arguments = W:  /fs:exfat
+		Environment = Par défaut
+		LaunchingEngine = 00000000-0000-0000-0000-000000000000
+		LaunchSQLEngine = No
+		AttachLaunchAction = No
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A891A8C9-C4B6-4A29-A848-6C4D30DD60AB}.Debug|x86.ActiveCfg = Debug|x86
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

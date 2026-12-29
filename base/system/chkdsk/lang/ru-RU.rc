@@ -2,6 +2,10 @@ LANGUAGE LANG_RUSSIAN, SUBLANG_DEFAULT
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 от Марка Руссиновича\n\
+Systems Internals - http://www.sysinternals.com\n\
+Адаптация для ReactOS от Эмануэля Алиберти в 1999 году\n\n"
     IDS_USAGE "\n\
 Использование: %s [ДИСК:] [-F] [-V] [-R] [-C]\n\n\
 [ДИСК:]     Указывает букву диска для проверки.\n\
@@ -14,10 +18,6 @@ BEGIN
 
     IDS_PERCENT_COMPL "%d процентов завершено.\r"
     IDS_FILE_SYSTEM "Тип файловой системы %s for volume %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 от Марка Руссиновича\n\
-Systems Internals - http://www.sysinternals.com\n\
-Адаптация для ReactOS от Эмануэля Алиберти в 1999 году\n\n"
 END
 
 STRINGTABLE

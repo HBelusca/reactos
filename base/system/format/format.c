@@ -338,6 +338,11 @@ static VOID Usage(LPWSTR ProgramName)
 
         wcscat(szFormats, szFormatW);
     }
+    ConPuts(StdOut,
+        L"\n"
+        L"Formatx v1.0 by Mark Russinovich\n"
+        L"Systems Internals - http://www.sysinternals.com\n"
+        L"ReactOS adaptation 1999 by Emanuele Aliberti\n\n");
     ConResPrintf(StdOut, STRING_HELP, ProgramName, szFormats);
 }
 
@@ -370,12 +375,6 @@ int wmain(int argc, WCHAR *argv[])
 
     /* Initialize the Console Standard Streams */
     ConInitStdStreams();
-
-    ConPuts(StdOut,
-        L"\n"
-        L"Formatx v1.0 by Mark Russinovich\n"
-        L"Systems Internals - http://www.sysinternals.com\n"
-        L"ReactOS adaptation 1999 by Emanuele Aliberti\n\n");
 
 #ifndef FMIFS_IMPORT_DLL
     //

@@ -9,6 +9,10 @@ LANGUAGE LANG_PORTUGUESE, SUBLANG_NEUTRAL
 
 STRINGTABLE
 BEGIN
+    IDS_ABOUT "\n\
+Chkdskx v1.0.1 by Mark Russinovich\n\
+Systems Internals - http://www.sysinternals.com\n\
+ReactOS adaptation 1999 by Emanuele Aliberti\n\n"
     IDS_USAGE "\n\
 Uso: %s [unidade:] [-F] [-V] [-R] [-C]\n\n\
 [unidade:]  Especifica a unidade a verificar.\n\
@@ -21,10 +25,6 @@ Uso: %s [unidade:] [-F] [-V] [-R] [-C]\n\n\
 
     IDS_PERCENT_COMPL "%d%% completo.\r"
     IDS_FILE_SYSTEM "O sistema de ficheiros é %s para o volume %s.\n"
-    IDS_ABOUT "\n\
-Chkdskx v1.0.1 by Mark Russinovich\n\
-Systems Internals - http://www.sysinternals.com\n\
-ReactOS adaptation 1999 by Emanuele Aliberti\n\n"
 END
 
 STRINGTABLE
